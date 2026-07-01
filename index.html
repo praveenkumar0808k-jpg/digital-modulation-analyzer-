@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AETHER | Digital Modulation Analyzer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation / Branding Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i data-lucide="activity"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>AETHER</h1>
+                    <span>DIGITAL MODULATION ANALYZER</span>
+                </div>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator active"></div>
+                <span class="status-text">DSP SIMULATOR ACTIVE</span>
+            </div>
+        </header>
+
+        <!-- Main Workspace Grid -->
+        <main class="app-workspace">
+            
+            <!-- Left Sidebar Controls -->
+            <aside class="controls-sidebar">
+                <div class="control-card">
+                    <div class="card-header">
+                        <i data-lucide="sliders"></i>
+                        <h2>Modulation Scheme</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="modulation-selector">
+                            <button class="mod-btn active" data-mod="BPSK">
+                                <span class="mod-title">BPSK</span>
+                                <span class="mod-desc">Binary Phase Shift Keying (1 bit/sym)</span>
+                            </button>
+                            <button class="mod-btn" data-mod="QPSK">
+                                <span class="mod-title">QPSK</span>
+                                <span class="mod-desc">Quadrature Phase Shift Keying (2 bits/sym)</span>
+                            </button>
+                            <button class="mod-btn" data-mod="8PSK">
+                                <span class="mod-title">8-PSK</span>
+                                <span class="mod-desc">8-Phase Shift Keying (3 bits/sym)</span>
+                            </button>
+                            <button class="mod-btn" data-mod="16QAM">
+                                <span class="mod-title">16-QAM</span>
+                                <span class="mod-desc">16-Quadrature Amplitude Mod (4 bits/sym)</span>
+                            </button>
+                            <button class="mod-btn" data-mod="64QAM">
+                                <span class="mod-title">64-QAM</span>
+                                <span class="mod-desc">64-Quadrature Amplitude Mod (6 bits/sym)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-card">
+                    <div class="card-header">
+                        <i data-lucide="radio"></i>
+                        <h2>Channel Parameters</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Channel Selector -->
+                        <div class="form-group">
+                            <label for="channel-type">Channel Model</label>
+                            <select id="channel-type" class="custom-select">
+                                <option value="AWGN">AWGN (Additive White Gaussian Noise)</option>
+                                <option value="Rayleigh">Rayleigh Fading (Flat)</option>
+                                <option value="Rician">Rician Fading (Line of Sight)</option>
+                            </select>
+                        </div>
+
+                        <!-- SNR Slider -->
+                        <div class="form-group">
+                            <div class="slider-header">
+                                <label for="snr-slider">Signal-to-Noise Ratio (SNR)</label>
+                                <span id="snr-value" class="slider-badge">10.0 dB</span>
+                            </div>
+                            <input type="range" id="snr-slider" min="0" max="30" step="0.5" value="10">
+                            <div class="slider-limits">
+                                <span>0 dB</span>
+                                <span>30 dB</span>
+                            </div>
+                        </div>
+
+                        <!-- Rician K factor (Conditional) -->
+                        <div class="form-group hidden" id="rician-k-group">
+                            <div class="slider-header">
+                                <label for="k-factor-slider">Rician K-Factor</label>
+                                <span id="k-factor-value" class="slider-badge">5.0</span>
+                            </div>
+                            <input type="range" id="k-factor-slider" min="0" max="20" step="0.5" value="5">
+                            <div class="slider-limits">
+                                <span>0 (Rayleigh)</span>
+                                <span>20 (AWGN)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-card">
+                    <div class="card-header">
+                        <i data-lucide="git-commit"></i>
+                        <h2>Pulse Shaping & Tx</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Pulse Shape -->
+                        <div class="form-group">
+                            <label for="pulse-shape">Filter Type</label>
+                            <select id="pulse-shape" class="custom-select">
+                                <option value="Rectangular">Rectangular (No Shaping)</option>
+                                <option value="RaisedCosine">Raised Cosine</option>
+                                <option value="RootRaisedCosine" selected>Root Raised Cosine (RRC)</option>
+                            </select>
+                        </div>
+
+                        <!-- Roll-off -->
+                        <div class="form-group" id="rolloff-group">
+                            <div class="slider-header">
+                                <label for="rolloff-slider">Roll-off Factor (α)</label>
+                                <span id="rolloff-value" class="slider-badge">0.35</span>
+                            </div>
+                            <input type="range" id="rolloff-slider" min="0.1" max="1.0" step="0.05" value="0.35">
+                            <div class="slider-limits">
+                                <span>0.1</span>
+                                <span>1.0</span>
+                            </div>
+                        </div>
+
+                        <!-- Symbols Count -->
+                        <div class="form-group">
+                            <div class="slider-header">
+                                <label for="symbols-slider">Number of Symbols</label>
+                                <span id="symbols-value" class="slider-badge">1000</span>
+                            </div>
+                            <input type="range" id="symbols-slider" min="200" max="4000" step="200" value="1000">
+                            <div class="slider-limits">
+                                <span>200</span>
+                                <span>4000</span>
+                            </div>
+                        </div>
+
+                        <button id="run-simulation-btn" class="primary-btn">
+                            <i data-lucide="refresh-cw"></i> Force Resimulate
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Dashboard Visualization Grid -->
+            <section class="dashboard-grid">
+                
+                <!-- Card 1: Constellation Diagram -->
+                <div class="vis-card" id="card-constellation">
+                    <div class="card-title-bar">
+                        <div class="title-left">
+                            <i data-lucide="dot-chart"></i>
+                            <h3>Constellation Diagram</h3>
+                        </div>
+                        <div class="title-actions">
+                            <button class="vis-action-btn" id="btn-zoom-in" title="Zoom In"><i data-lucide="zoom-in"></i></button>
+                            <button class="vis-action-btn" id="btn-zoom-out" title="Zoom Out"><i data-lucide="zoom-out"></i></button>
+                            <button class="vis-action-btn" id="btn-zoom-reset" title="Reset Zoom"><i data-lucide="maximize-2"></i></button>
+                        </div>
+                    </div>
+                    <div class="card-plot-container">
+                        <canvas id="constellation-canvas"></canvas>
+                        <div class="canvas-legend">
+                            <span class="legend-item"><span class="legend-color ideal"></span>Ideal</span>
+                            <span class="legend-item"><span class="legend-color received"></span>Received</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: BER vs SNR Curve -->
+                <div class="vis-card" id="card-ber">
+                    <div class="card-title-bar">
+                        <div class="title-left">
+                            <i data-lucide="trending-down"></i>
+                            <h3>Bit Error Rate (BER) Performance</h3>
+                        </div>
+                        <div class="title-actions">
+                            <button class="vis-action-btn" id="btn-clear-ber" title="Clear History"><i data-lucide="trash-2"></i></button>
+                        </div>
+                    </div>
+                    <div class="card-plot-container">
+                        <canvas id="ber-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Card 3: Time-Domain Waveforms & Eye Diagram -->
+                <div class="vis-card" id="card-time-domain">
+                    <div class="card-title-bar">
+                        <div class="title-left">
+                            <i data-lucide="binary"></i>
+                            <h3>Time-Domain Signal / Eye Diagram</h3>
+                        </div>
+                        <div class="tab-selectors">
+                            <button class="tab-btn active" data-tab="waveform">Waveform (I/Q)</button>
+                            <button class="tab-btn" data-tab="eye">Eye Diagram</button>
+                        </div>
+                    </div>
+                    <div class="card-plot-container flex-col">
+                        <!-- Waveform Plot Container -->
+                        <div class="tab-content active" id="tab-waveform">
+                            <canvas id="waveform-canvas"></canvas>
+                        </div>
+                        <!-- Eye Diagram Plot Container -->
+                        <div class="tab-content" id="tab-eye">
+                            <canvas id="eye-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Power Spectral Density -->
+                <div class="vis-card" id="card-psd">
+                    <div class="card-title-bar">
+                        <div class="title-left">
+                            <i data-lucide="bar-chart-2"></i>
+                            <h3>Power Spectral Density (PSD)</h3>
+                        </div>
+                    </div>
+                    <div class="card-plot-container">
+                        <canvas id="psd-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Real-time Diagnostic Dashboard Metrics -->
+        <footer class="app-footer-metrics">
+            <div class="metrics-grid">
+                <div class="metric-item">
+                    <span class="metric-label">Simulated Bits</span>
+                    <span class="metric-value" id="metric-bits">0</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Bit Errors</span>
+                    <span class="metric-value error-text" id="metric-errors">0</span>
+                </div>
+                <div class="metric-item highlight">
+                    <span class="metric-label">Simulated BER</span>
+                    <span class="metric-value" id="metric-ber">0.000e+0</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Theoretical BER</span>
+                    <span class="metric-value" id="metric-theo-ber">0.000e+0</span>
+                </div>
+                <div class="metric-item highlight-cyan">
+                    <span class="metric-label">RMS EVM</span>
+                    <span class="metric-value" id="metric-evm-rms">0.00 %</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Peak EVM</span>
+                    <span class="metric-value" id="metric-evm-peak">0.00 %</span>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-label">Eb/N0 (Bit SNR)</span>
+                    <span class="metric-value" id="metric-ebn0">0.00 dB</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Initialize Lucide Icons -->
+    <script>
+        lucide.createIcons();
+    </script>
+    <!-- Simulation Core Script -->
+    <script src="app.js"></script>
+</body>
+</html>
